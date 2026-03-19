@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Darrowby & District Kennel Club Registry</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(145deg, #f5e6c8 0%, #e8d5a8 30%, #f0debb 60%, #e5cfA0 100%);
+    display: flex; justify-content: center; align-items: center;
+    padding: 20px;
+    font-family: 'Georgia', 'Times New Roman', serif;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pawGlow {
+    0%, 100% { box-shadow: inset 0 0 8px rgba(139, 105, 20, 0.3); }
+    50% { box-shadow: inset 0 0 16px rgba(139, 105, 20, 0.6); }
+  }
+  @keyframes stampReveal {
+    0% { transform: scale(3) rotate(-20deg); opacity: 0; }
+    60% { transform: scale(1.05) rotate(2deg); opacity: 0.9; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  @keyframes coordReveal {
+    from { opacity: 0; letter-spacing: 8px; }
+    to { opacity: 1; letter-spacing: 3px; }
+  }
+
+  .certificate {
+    width: 100%; max-width: 520px;
+    background: linear-gradient(135deg, #faf3e3 0%, #f5ead0 50%, #f0e2c0 100%);
+    border-radius: 4px; padding: 32px 28px;
+    box-shadow: 0 8px 32px rgba(80,50,10,0.25), 0 2px 8px rgba(80,50,10,0.15), inset 0 1px 0 rgba(255,255,255,0.5);
+    border: 2px solid #c4a265;
+    position: relative; overflow: hidden;
+  }
+
+  .paper-texture {
+    position: absolute; inset: 0; opacity: 0.03; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .flourish {
+    position: absolute; color: #c4a265; font-size: 28px; line-height: 1;
+    font-family: serif; opacity: 0.6;
+  }
+  .flourish.tl { top: 8px; left: 8px; }
+  .flourish.tr { top: 8px; right: 8px; transform: scaleX(-1); }
+  .flourish.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+  .flourish.br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+
+  .header-sub {
+    font-size: 10px; letter-spacing: 5px; text-transform: uppercase;
+    color: #8B6914; margin-bottom: 6px; font-family: 'Crimson Text', serif;
+  }
+  .header-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 24px; font-weight: 900; color: #2c1810;
+    margin: 0 0 4px; line-height: 1.2;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .header-line {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, transparent, #c4a265, transparent);
+    margin: 8px auto;
+  }
+  .header-detail {
+    font-family: 'Crimson Text', serif; font-size: 13px;
+    color: #6b5230; font-style: italic; line-height: 1.4;
+  }
+  .header-detail span { font-weight: 700; }
+  .header-detail small { font-size: 11px; }
+
+  .flavour {
+    font-family: 'Crimson Text', serif; font-size: 13px;
+    color: #5a4428; text-align: center;
+    margin: 0 0 20px; line-height: 1.5; font-style: italic;
+    padding: 0 10px;
+  }
+
+  .sudoku-grid {
+    display: grid; grid-template-columns: repeat(9, 1fr);
+    gap: 0; border: 2.5px solid #2c1810; border-radius: 2px;
+    max-width: 400px; margin: 0 auto 20px;
+    background: #faf6ed; aspect-ratio: 1;
+  }
+
+  .cell {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    transition: background 0.6s ease;
+  }
+  .cell input {
+    width: 100%; height: 100%; border: none; background: transparent;
+    text-align: center; font-size: 18px;
+    font-family: 'Crimson Text', Georgia, serif;
+    font-weight: 600; color: #2c1810;
+    outline: none; caret-color: #8B6914; padding: 0;
+  }
+  .cell input::selection { background: rgba(139,105,20,0.2); }
+  .cell input:focus { background: rgba(139,105,20,0.08); }
+  .cell.given input { color: #1a0f08; font-weight: 700; }
+  .cell.error input { color: #9B2335; }
+  .cell.solved-paw { animation: pawGlow 2s ease infinite; }
+
+  .paw-marker {
+    position: absolute; bottom: 1px; right: 1px;
+    line-height: 1; z-index: 1; pointer-events: none;
+  }
+  .paw-marker svg { display: block; }
+
+  .hint-btn {
+    background: none; border: 1px solid #c4a265;
+    border-radius: 3px; padding: 6px 16px;
+    font-family: 'Crimson Text', serif; font-size: 12px;
+    color: #8B6914; cursor: pointer;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .hint-btn:hover { background: rgba(139,105,20,0.06); }
+  .hint-text {
+    font-family: 'Crimson Text', serif; font-size: 13px;
+    color: #6b5230; font-style: italic;
+    margin: 10px 20px 0; line-height: 1.5;
+  }
+
+  .reveal-label {
+    font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+    color: #8B6914; margin-bottom: 8px;
+    font-family: 'Crimson Text', serif;
+    animation: fadeInUp 0.6s ease;
+  }
+  .digit-box {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px;
+    background: rgba(139,105,20,0.12); border: 1px solid #c4a265;
+    border-radius: 3px;
+    font-family: 'Playfair Display', serif;
+    font-size: 16px; font-weight: 700; color: #2c1810;
+  }
+  .coord-box {
+    padding: 16px 20px; margin: 16px auto 0; max-width: 340px;
+    background: linear-gradient(135deg, rgba(139,105,20,0.08), rgba(139,105,20,0.04));
+    border: 2px solid #c4a265; border-radius: 4px;
+    animation: stampReveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .coord-box .label {
+    font-family: 'Crimson Text', serif; font-size: 11px;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: #8B6914; margin-bottom: 6px;
+  }
+  .coord-box .coords {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700; color: #2c1810;
+    animation: coordReveal 1s ease 0.3s both; letter-spacing: 2px;
+  }
+  .coord-box .birthday {
+    margin-top: 10px; font-family: 'Crimson Text', serif;
+    font-size: 12px; color: #6b5230; font-style: italic;
+  }
+
+  .footer {
+    text-align: center; margin-top: 20px;
+    font-size: 10px; color: #a08550;
+    font-family: 'Crimson Text', serif; letter-spacing: 2px;
+  }
+
+  @media (max-width: 420px) {
+    .certificate { padding: 24px 16px; }
+    .cell input { font-size: 15px; }
+    .header-title { font-size: 20px; }
+    .coord-box .coords { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="certificate" id="app">
+  <div class="paper-texture"></div>
+  <div class="flourish tl">❧</div>
+  <div class="flourish tr">❧</div>
+  <div class="flourish bl">❧</div>
+  <div class="flourish br">❧</div>
+
+  <div style="text-align:center; margin-bottom:24px; position:relative;">
+    <div class="header-sub">The Darrowby &amp; District</div>
+    <h1 class="header-title">Kennel Club Registry</h1>
+    <div class="header-line"></div>
+    <div class="header-detail">
+      Official Registration Document — <span>Tricki Woo</span>
+      <br><small>Pekingese · Owner: Mrs. Pumphrey, Darrowby</small>
+    </div>
+  </div>
+
+  <p class="flavour">
+    The patient's registration number has been encoded within this grid for safekeeping.
+    Complete the examination to recover it.
+  </p>
+
+  <div class="sudoku-grid" id="grid"></div>
+
+  <div id="hint-area" style="text-align:center; margin-bottom:16px;">
+    <button class="hint-btn" id="hint-btn">Request Hint</button>
+    <p class="hint-text" id="hint-text" style="display:none;">
+      "The paw prints mark Tricki's path. Follow them in order — left to right,
+      top to bottom — and count on each one to lead you closer."
+    </p>
+  </div>
+
+  <div id="solved-area" style="text-align:center; display:none;"></div>
+
+  <div class="footer">✦ CERTIFIED · DARROWBY · EST. 1937 ✦</div>
+</div>
+
+<script>
+const PUZZLE = [
+  [9,0,0,2,0,4,0,0,0],[3,0,0,5,8,0,0,9,7],[8,0,5,0,3,0,0,6,0],
+  [7,8,0,4,0,2,9,0,3],[6,0,0,7,5,0,1,0,0],[4,5,0,0,0,0,0,0,0],
+  [0,0,8,0,0,0,5,2,0],[0,4,6,0,7,5,0,3,0],[5,0,9,6,0,8,0,1,0]
+];
+const SOLUTION = [
+  [9,6,7,2,1,4,3,8,5],[3,1,4,5,8,6,2,9,7],[8,2,5,9,3,7,4,6,1],
+  [7,8,1,4,6,2,9,5,3],[6,9,2,7,5,3,1,4,8],[4,5,3,8,9,1,6,7,2],
+  [1,7,8,3,4,9,5,2,6],[2,4,6,1,7,5,8,3,9],[5,3,9,6,2,8,7,1,4]
+];
+const PAW_CELLS = [[0,5],[1,6],[2,2],[2,3],[2,6],[3,6],[3,7],[4,6],[4,7],[5,7],[6,0],[6,1],[6,2],[7,4],[8,4]];
+const PAW_SET = new Set(PAW_CELLS.map(([r,c])=>`${r},${c}`));
+
+const PAW_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:block;"><ellipse cx="12" cy="16" rx="5" ry="4.5"/><circle cx="6" cy="8" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="5" r="2.2"/><circle cx="15" cy="5" r="2.2"/></svg>`;
+
+const grid = PUZZLE.map(r => r.map(v => v === 0 ? "" : String(v)));
+let solved = false;
+let selectedCell = null;
+
+function isGiven(r,c) { return PUZZLE[r][c] !== 0; }
+function isPaw(r,c) { return PAW_SET.has(`${r},${c}`); }
+
+function findErrors() {
+  const errs = new Set();
+  for (let r=0;r<9;r++) for (let c=0;c<9;c++) {
+    const val = grid[r][c]; if (!val) continue;
+    const num = parseInt(val);
+    if (num<1||num>9) { errs.add(`${r},${c}`); continue; }
+    for (let j=0;j<9;j++) {
+      if (j!==c && grid[r][j]===val) { errs.add(`${r},${c}`); errs.add(`${r},${j}`); }
+      if (j!==r && grid[j][c]===val) { errs.add(`${r},${c}`); errs.add(`${j},${c}`); }
+    }
+    const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
+    for (let dr=0;dr<3;dr++) for (let dc=0;dc<3;dc++) {
+      const nr=br+dr, nc=bc+dc;
+      if ((nr!==r||nc!==c) && grid[nr][nc]===val) { errs.add(`${r},${c}`); errs.add(`${nr},${nc}`); }
+    }
+  }
+  return errs;
+}
+
+function checkSolved() {
+  for (let r=0;r<9;r++) for (let c=0;c<9;c++) {
+    if (grid[r][c] !== String(SOLUTION[r][c])) return false;
+  }
+  return true;
+}
+
+function buildGrid() {
+  const container = document.getElementById('grid');
+  container.innerHTML = '';
+  for (let r=0;r<9;r++) for (let c=0;c<9;c++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (isGiven(r,c) ? ' given' : '');
+    cell.dataset.r = r; cell.dataset.c = c;
+
+    let borderRight = 'none', borderBottom = 'none';
+    if (c < 8) borderRight = c%3===2 ? '2px solid #2c1810' : '1px solid #c4a265';
+    if (r < 8) borderBottom = r%3===2 ? '2px solid #2c1810' : '1px solid #c4a265';
+    cell.style.borderRight = borderRight;
+    cell.style.borderBottom = borderBottom;
+
+    if (isPaw(r,c)) {
+      cell.style.background = 'rgba(139,105,20,0.04)';
+      const paw = document.createElement('div');
+      paw.className = 'paw-marker';
+      paw.style.color = '#8B6914';
+      paw.style.opacity = '0.55';
+      paw.innerHTML = PAW_SVG;
+      cell.appendChild(paw);
+    }
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.value = grid[r][c];
+    input.readOnly = isGiven(r,c);
+    input.setAttribute('aria-label', `Row ${r+1}, Column ${c+1}`);
+
+    input.addEventListener('input', function() {
+      if (isGiven(r,c) || solved) { this.value = grid[r][c]; return; }
+      const v = this.value.replace(/[^1-9]/g,'').slice(-1);
+      grid[r][c] = v;
+      this.value = v;
+      updateErrors();
+      if (checkSolved()) { solved = true; revealSolution(); }
+    });
+
+    input.addEventListener('keydown', function(e) {
+      if (solved) return;
+      let nr=r, nc=c;
+      if (e.key==='ArrowUp') nr=Math.max(0,r-1);
+      else if (e.key==='ArrowDown') nr=Math.min(8,r+1);
+      else if (e.key==='ArrowLeft') nc=Math.max(0,c-1);
+      else if (e.key==='ArrowRight') nc=Math.min(8,c+1);
+      else if (e.key==='Backspace'||e.key==='Delete') {
+        if (!isGiven(r,c)) { grid[r][c]=''; this.value=''; updateErrors(); }
+        return;
+      } else return;
+      if (nr!==r||nc!==c) {
+        e.preventDefault();
+        const target = document.querySelector(`.cell[data-r="${nr}"][data-c="${nc}"] input`);
+        if (target) target.focus();
+      }
+    });
+
+    input.addEventListener('focus', function() {
+      if (selectedCell) selectedCell.style.background =
+        isPaw(+selectedCell.dataset.r, +selectedCell.dataset.c) ? 'rgba(139,105,20,0.04)' : 'transparent';
+      cell.style.background = 'rgba(139,105,20,0.06)';
+      selectedCell = cell;
+    });
+
+    cell.appendChild(input);
+    container.appendChild(cell);
+  }
+}
+
+function updateErrors() {
+  const errs = findErrors();
+  document.querySelectorAll('.cell').forEach(cell => {
+    const r = +cell.dataset.r, c = +cell.dataset.c;
+    cell.classList.toggle('error', errs.has(`${r},${c}`) && !isGiven(r,c));
+  });
+}
+
+function revealSolution() {
+  const area = document.getElementById('solved-area');
+  area.style.display = 'block';
+  area.style.animation = 'fadeInUp 0.8s ease';
+
+  // Step 1: highlight paw cells
+  setTimeout(() => {
+    PAW_CELLS.forEach(([r,c]) => {
+      const cell = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      if (cell) {
+        cell.style.background = 'rgba(139,105,20,0.15)';
+        cell.classList.add('solved-paw');
+        const paw = cell.querySelector('.paw-marker');
+        if (paw) { paw.style.opacity = '1'; paw.style.color = '#6b4a00'; }
+      }
+    });
+  }, 800);
+
+  // Step 2: show congratulations message
+  setTimeout(() => {
+    area.innerHTML = `
+      <div class="coord-box" style="animation: stampReveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);">
+        <div class="label">Examination Complete</div>
+        <div style="font-family:'Playfair Display',serif; font-size:20px; font-weight:700; color:#2c1810; margin-bottom:8px;">
+          Congratulations! 🐾
+        </div>
+        <div style="font-family:'Crimson Text',serif; font-size:14px; color:#6b5230; font-style:italic; line-height:1.6;">
+          Tricki Woo is waiting for you.<br>
+          Follow the paw prints — they hold the key to finding him.
+        </div>
+      </div>`;
+  }, 2000);
+}
+
+// Hint toggle
+document.getElementById('hint-btn').addEventListener('click', function() {
+  const text = document.getElementById('hint-text');
+  const showing = text.style.display !== 'none';
+  text.style.display = showing ? 'none' : 'block';
+  this.textContent = showing ? 'Request Hint' : 'Hide Hint';
+});
+
+buildGrid();
+</script>
+</body>
+</html>
