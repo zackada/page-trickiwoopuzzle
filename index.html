@@ -106,7 +106,6 @@
   .cell input::selection { background: rgba(139,105,20,0.2); }
   .cell input:focus { background: rgba(139,105,20,0.08); }
   .cell.given input { color: #1a0f08; font-weight: 700; }
-  .cell.error input { color: #9B2335; }
   .cell.solved-paw { animation: pawGlow 2s ease infinite; }
 
   .paw-marker {
@@ -240,25 +239,6 @@ let selectedCell = null;
 function isGiven(r,c) { return PUZZLE[r][c] !== 0; }
 function isPaw(r,c) { return PAW_SET.has(`${r},${c}`); }
 
-function findErrors() {
-  const errs = new Set();
-  for (let r=0;r<9;r++) for (let c=0;c<9;c++) {
-    const val = grid[r][c]; if (!val) continue;
-    const num = parseInt(val);
-    if (num<1||num>9) { errs.add(`${r},${c}`); continue; }
-    for (let j=0;j<9;j++) {
-      if (j!==c && grid[r][j]===val) { errs.add(`${r},${c}`); errs.add(`${r},${j}`); }
-      if (j!==r && grid[j][c]===val) { errs.add(`${r},${c}`); errs.add(`${j},${c}`); }
-    }
-    const br=Math.floor(r/3)*3, bc=Math.floor(c/3)*3;
-    for (let dr=0;dr<3;dr++) for (let dc=0;dc<3;dc++) {
-      const nr=br+dr, nc=bc+dc;
-      if ((nr!==r||nc!==c) && grid[nr][nc]===val) { errs.add(`${r},${c}`); errs.add(`${nr},${nc}`); }
-    }
-  }
-  return errs;
-}
-
 function checkSolved() {
   for (let r=0;r<9;r++) for (let c=0;c<9;c++) {
     if (grid[r][c] !== String(SOLUTION[r][c])) return false;
@@ -302,7 +282,6 @@ function buildGrid() {
       const v = this.value.replace(/[^1-9]/g,'').slice(-1);
       grid[r][c] = v;
       this.value = v;
-      updateErrors();
       if (checkSolved()) { solved = true; revealSolution(); }
     });
 
@@ -314,7 +293,7 @@ function buildGrid() {
       else if (e.key==='ArrowLeft') nc=Math.max(0,c-1);
       else if (e.key==='ArrowRight') nc=Math.min(8,c+1);
       else if (e.key==='Backspace'||e.key==='Delete') {
-        if (!isGiven(r,c)) { grid[r][c]=''; this.value=''; updateErrors(); }
+        if (!isGiven(r,c)) { grid[r][c]=''; this.value=''; }
         return;
       } else return;
       if (nr!==r||nc!==c) {
@@ -334,14 +313,6 @@ function buildGrid() {
     cell.appendChild(input);
     container.appendChild(cell);
   }
-}
-
-function updateErrors() {
-  const errs = findErrors();
-  document.querySelectorAll('.cell').forEach(cell => {
-    const r = +cell.dataset.r, c = +cell.dataset.c;
-    cell.classList.toggle('error', errs.has(`${r},${c}`) && !isGiven(r,c));
-  });
 }
 
 function revealSolution() {
